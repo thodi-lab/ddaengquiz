@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>정보보안기사 CBT 모의시험</title>
+<style>
+:root{
+  --bg:#eef2f7;--panel:#fff;--line:#d7dee8;--ink:#17212b;--muted:#6c7785;
+  --brand:#1e4f9f;--brand2:#143a79;--good:#1f7a4d;--bad:#c43c35;--warn:#d6a328;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Pretendard,"Noto Sans KR",system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit}.hidden{display:none!important}
+button{cursor:pointer}
+#gate{min-height:100vh;display:grid;place-items:center;padding:20px}
+.panel{background:#fff;border:1px solid var(--line);box-shadow:0 14px 40px rgba(32,47,66,.10)}
+.gate{width:min(430px,100%);padding:28px;border-radius:18px}
+.gate h1{margin:0 0 8px}.gate p{color:var(--muted);line-height:1.6}
+.gate input{width:100%;padding:13px;border:1px solid var(--line);border-radius:9px}
+.primary{border:0;background:var(--brand);color:#fff;padding:12px 18px;border-radius:9px;font-weight:800}
+.secondary{border:1px solid var(--line);background:#fff;padding:11px 16px;border-radius:9px;font-weight:700}
+.full{width:100%;margin-top:12px}
+#start{max-width:1000px;margin:34px auto;padding:0 16px}
+.start-head{background:var(--brand2);color:#fff;padding:28px;border-radius:18px 18px 0 0}
+.start-head h1{margin:0 0 8px}.start-head p{margin:0;color:#dbe6fa}
+.start-body{padding:26px;border-radius:0 0 18px 18px}
+.info-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:22px}
+.info{background:#f7f9fc;border:1px solid var(--line);padding:15px;border-radius:11px;color:var(--muted)}
+.info b{display:block;color:var(--ink);font-size:20px;margin-top:5px}
+.settings{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.settings label{font-weight:800}.settings select{width:100%;margin-top:7px;padding:11px;border:1px solid var(--line);border-radius:9px;background:#fff}
+.notice{padding:14px;border:1px solid #ead49a;background:#fff8e7;border-radius:10px;color:#665120;line-height:1.65}
+.loaderr{margin-top:14px;padding:14px;background:#fff1f0;border:1px solid #efc3bf;border-radius:10px;color:#8f312b}
+.exam-top{position:sticky;top:0;z-index:30;background:#fff;border-bottom:1px solid var(--line)}
+.top-inner{max-width:1500px;margin:auto;display:flex;align-items:center;gap:14px;padding:11px 16px}
+.title{font-weight:900;color:var(--brand2);white-space:nowrap}.progress{height:8px;background:#e7ecf3;border-radius:99px;overflow:hidden;flex:1}
+.progress>div{height:100%;width:0;background:var(--brand)}.timer{font-weight:900;font-variant-numeric:tabular-nums;font-size:19px;min-width:92px;text-align:right}
+.exam-main{max-width:1500px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px}
+.paper{background:#fff;border:1px solid var(--line);min-height:680px}
+.paper-head{padding:15px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;color:var(--muted);font-size:13px;background:#f8fafc}
+.qbody{padding:28px 32px}.qno{font-weight:900;color:var(--brand);margin-bottom:12px}.stem{font-size:20px;font-weight:750;line-height:1.75;margin-bottom:24px;white-space:pre-wrap}
+.options{display:grid;gap:11px}.opt{display:flex;gap:12px;padding:15px 16px;border:1px solid #cfd7e2;border-radius:9px;line-height:1.5;align-items:flex-start}
+.opt:hover{background:#f8fbff;border-color:#8ba7dd}.opt.sel{border:2px solid var(--brand);background:#edf4ff;padding:14px 15px}
+.num{width:25px;height:25px;border:1.5px solid #99a4b2;border-radius:50%;display:grid;place-items:center;flex:0 0 25px;font-weight:800;font-size:13px}
+.opt.sel .num{background:var(--brand);border-color:var(--brand);color:#fff}
+.paper-foot{border-top:1px solid var(--line);display:flex;justify-content:space-between;padding:18px 22px;margin-top:30px}
+.side{display:flex;flex-direction:column;gap:12px}.sidebox{background:#fff;border:1px solid var(--line);padding:15px}.sidebox h3{margin:0 0 12px;font-size:16px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-bottom:12px}.dot{width:10px;height:10px;display:inline-block;border-radius:2px;border:1px solid #cbd3dd;background:#eef1f5;margin-right:4px}.dot.done{background:#5e86d1}.dot.mark{background:#f0bd42}
+.nav{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;max-height:450px;overflow:auto}.nav button{height:38px;border:1px solid #cbd3dd;background:#f8fafc;border-radius:5px}.nav button.done{background:#dce9ff;color:#173e84;border-color:#8ca9de;font-weight:800}.nav button.mark{box-shadow:inset 0 0 0 2px #d8a326}.nav button.cur{background:#173e84;color:#fff;border-color:#173e84}
+.markbtn{width:100%;padding:10px;border:1px solid #dfad37;background:#fff9e9;border-radius:8px;color:#71500a;font-weight:800}.submit{width:100%;padding:12px;border:0;background:#c3443d;color:#fff;border-radius:8px;font-weight:900}
+#result{max-width:1100px;margin:30px auto;padding:0 16px}.result-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;margin-bottom:16px}.score{font-size:55px;font-weight:950;color:var(--brand2)}
+table{width:100%;border-collapse:collapse;margin-top:15px}th,td{padding:11px;border-bottom:1px solid var(--line);text-align:left}.good{color:var(--good);font-weight:800}.bad{color:var(--bad);font-weight:800}.review{padding:18px 0;border-bottom:1px solid var(--line)}
+@media(max-width:900px){.exam-main{grid-template-columns:1fr}.side{order:-1}.nav{grid-template-columns:repeat(10,1fr);max-height:none}.paper{min-height:auto}.info-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.top-inner{gap:8px;padding:9px}.title{font-size:12px}.timer{font-size:16px;min-width:72px}.qbody{padding:20px 15px}.stem{font-size:17px}.settings,.info-grid{grid-template-columns:1fr}.nav{grid-template-columns:repeat(5,1fr)}}
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="gate panel">
+    <h1>정보보안기사 CBT</h1>
+    <p>452개 키워드 데이터로 만드는 실전형 모의시험입니다.</p>
+    <input id="pw" type="password" placeholder="비밀번호">
+    <button class="primary full" onclick="unlock()">입장</button>
+    <div id="pwmsg" style="color:#b53c35;margin-top:10px;font-size:13px"></div>
+  </div>
+</div>
+
+<section id="start" class="hidden">
+  <div class="start-head">
+    <h1>정보보안기사 CBT 모의시험</h1>
+    <p>카드 데이터 기반 · 4지선다 · 문제번호 이동 · 검토 표시 · 자동채점</p>
+  </div>
+  <div class="start-body panel">
+    <div class="info-grid">
+      <div class="info">실전 문항<b>100문항</b></div>
+      <div class="info">실전 시간<b>150분</b></div>
+      <div class="info">문제 형식<b>4지선다</b></div>
+      <div class="info">데이터<b id="cardCount">로딩 중</b></div>
+    </div>
+    <div class="settings">
+      <label>문항 수
+        <select id="count">
+          <option value="20">20문항 빠른 연습</option>
+          <option value="40">40문항 집중 연습</option>
+          <option value="100" selected>100문항 실전 모드</option>
+        </select>
+      </label>
+      <label>출제 방식
+        <select id="mode">
+          <option value="balanced" selected>과목 균형 출제</option>
+          <option value="weighted">반복도 가중 출제</option>
+          <option value="random">전체 랜덤</option>
+        </select>
+      </label>
+    </div>
+    <div class="notice">
+      공식 기출문제를 복제한 시험지가 아니라, 정리한 키워드의 <b>정의 → 정답 키워드</b> 방식으로 자동 생성되는 CBT 연습문제입니다.
+      오답 선택지는 같은 과목의 다른 키워드에서 만들어집니다.
+    </div>
+    <div id="loadError" class="loaderr hidden">
+      JSON 파일을 자동으로 불러오지 못했습니다. Vercel 프로젝트 루트에 <b>information_security_452_cards.json</b>을 index.html과 함께 올리거나 아래에서 직접 선택하세요.
+      <input id="jsonFile" type="file" accept=".json,application/json" style="display:block;margin-top:10px">
+    </div>
+    <button id="startBtn" class="primary full" style="padding:15px;margin-top:18px" onclick="startExam()" disabled>시험 시작</button>
+  </div>
+</section>
+
+<section id="exam" class="hidden">
+<header class="exam-top"><div class="top-inner">
+  <div class="title">정보보안기사 CBT 모의시험</div>
+  <div class="progress"><div id="bar"></div></div>
+  <div id="ansTop" style="font-size:12px;color:var(--muted)">0 / 100</div>
+  <div id="timer" class="timer">150:00</div>
+</div></header>
+<main class="exam-main">
+  <section class="paper">
+    <div class="paper-head"><span id="subject"></span><span id="freq"></span></div>
+    <div class="qbody">
+      <div id="qno" class="qno"></div>
+      <div id="stem" class="stem"></div>
+      <div id="options" class="options"></div>
+    </div>
+    <div class="paper-foot">
+      <button class="secondary" onclick="move(-1)">← 이전 문제</button>
+      <button class="secondary" onclick="move(1)">다음 문제 →</button>
+    </div>
+  </section>
+  <aside class="side">
+    <div class="sidebox">
+      <h3>답안 현황</h3>
+      <div class="legend"><span><i class="dot done"></i>답안</span><span><i class="dot mark"></i>검토</span><span><i class="dot"></i>미답</span></div>
+      <div id="nav" class="nav"></div>
+    </div>
+    <div class="sidebox"><button id="markBtn" class="markbtn" onclick="toggleMark()">☆ 검토 표시</button></div>
+    <div class="sidebox"><div id="status" style="font-size:14px;color:var(--muted);line-height:1.7"></div></div>
+    <div class="sidebox"><button class="submit" onclick="submitExam(false)">최종 답안 제출</button></div>
+  </aside>
+</main>
+</section>
+
+<section id="result" class="hidden"></section>
+
+<script>
+const SITE_PASSWORD='jaehee';
+let cards=[], exam=[], answers=[], marks=[], idx=0, remain=0, timerId=null, submitted=false;
+
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+function unlock(){
+  if(document.getElementById('pw').value===SITE_PASSWORD){
+    sessionStorage.setItem('cbt-unlocked','1');
+    gate.classList.add('hidden');start.classList.remove('hidden');loadCards();
+  }else pwmsg.textContent='비밀번호가 올바르지 않습니다.';
+}
+pw.addEventListener('keydown',e=>{if(e.key==='Enter')unlock()});
+if(sessionStorage.getItem('cbt-unlocked')==='1'){gate.classList.add('hidden');start.classList.remove('hidden');loadCards()}
+
+async function loadCards(){
+  try{
+    const r=await fetch('./information_security_452_cards.json',{cache:'no-store'});
+    if(!r.ok) throw new Error('JSON fetch failed');
+    cards=await r.json(); ready();
+  }catch(e){
+    loadError.classList.remove('hidden');
+  }
+}
+jsonFile?.addEventListener('change',async e=>{
+  try{cards=JSON.parse(await e.target.files[0].text());ready()}catch{alert('JSON 파일을 읽을 수 없습니다.')}
+});
+function ready(){
+  cardCount.textContent=cards.length+'개';
+  startBtn.disabled=false;
+  loadError.classList.add('hidden');
+}
+function shuffle(a){
+  a=[...a];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+  return a;
+}
+function weighted(pool,n){
+  const bag=[];pool.forEach(c=>{const w=Math.min(8,Math.max(1,+c.frequency||1));for(let i=0;i<w;i++)bag.push(c)});
+  const out=[],used=new Set();let guard=0;
+  while(out.length<n&&guard++<100000){const c=bag[Math.floor(Math.random()*bag.length)];if(c&&!used.has(c.id)){used.add(c.id);out.push(c)}}
+  return out;
+}
+function choose(count,mode){
+  if(mode==='weighted')return weighted(cards,count);
+  if(mode==='random')return shuffle(cards).slice(0,count);
+  const g={};cards.forEach(c=>(g[c.subject]??=[]).push(c));
+  const subs=Object.keys(g),base=Math.floor(count/subs.length),extra=count%subs.length,out=[];
+  subs.forEach((s,i)=>out.push(...shuffle(g[s]).slice(0,base+(i<extra?1:0))));
+  return shuffle(out).slice(0,count);
+}
+function makeQ(c){
+  let pool=cards.filter(x=>x.subject===c.subject&&x.id!==c.id&&x.keyword!==c.keyword);
+  if(pool.length<3)pool=cards.filter(x=>x.id!==c.id&&x.keyword!==c.keyword);
+  const opts=shuffle([c.keyword,...shuffle(pool).slice(0,3).map(x=>x.keyword)]);
+  return {...c,options:opts,correct:opts.indexOf(c.keyword)};
+}
+function startExam(){
+  if(!cards.length)return;
+  const n=+count.value,modev=mode.value;
+  exam=choose(n,modev).map(makeQ);answers=Array(n).fill(null);marks=Array(n).fill(false);idx=0;submitted=false;
+  remain=n===100?150*60:n===40?60*60:30*60;
+  start.classList.add('hidden');examEl().classList.remove('hidden');render();tick();timerId=setInterval(tick,1000);
+}
+function examEl(){return document.getElementById('exam')}
+function render(){
+  const q=exam[idx],labs=['①','②','③','④'];
+  subject.textContent=q.subject||'';freq.textContent='반복도 '+(q.frequency||1)+'회';
+  qno.textContent=(idx+1)+'. 다음 설명에 해당하는 가장 적절한 키워드를 고르시오.';
+  stem.textContent=q.definition||q.answer||q.memory||'';
+  options.innerHTML=q.options.map((o,i)=>`<div class="opt ${answers[idx]===i?'sel':''}" onclick="selectOpt(${i})"><span class="num">${labs[i]}</span><span>${esc(o)}</span></div>`).join('');
+  nav.innerHTML=exam.map((_,i)=>`<button class="${answers[i]!=null?'done':''} ${marks[i]?'mark':''} ${i===idx?'cur':''}" onclick="go(${i})">${i+1}</button>`).join('');
+  markBtn.textContent=marks[idx]?'★ 검토 표시됨':'☆ 검토 표시';
+  updateStatus();
+}
+function selectOpt(i){answers[idx]=i;render()}
+function move(d){const ni=idx+d;if(ni>=0&&ni<exam.length){idx=ni;render();window.scrollTo({top:0,behavior:'smooth'})}}
+function go(i){idx=i;render();window.scrollTo({top:0,behavior:'smooth'})}
+function toggleMark(){marks[idx]=!marks[idx];render()}
+function updateStatus(){
+  const done=answers.filter(x=>x!=null).length;
+  ansTop.textContent=done+' / '+exam.length;bar.style.width=(done/exam.length*100)+'%';
+  status.innerHTML=`응답 <b>${done}</b>문항<br>미응답 <b>${exam.length-done}</b>문항<br>검토표시 <b>${marks.filter(Boolean).length}</b>문항`;
+}
+function tick(){
+  const m=Math.floor(remain/60),s=remain%60;timer.textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  if(remain<=0){clearInterval(timerId);submitExam(true);return}remain--;
+}
+function submitExam(auto){
+  if(submitted)return;
+  const un=answers.filter(x=>x==null).length;
+  if(!auto&&un&& !confirm(`미응답 ${un}문항이 있습니다. 그래도 제출하시겠습니까?`))return;
+  if(!auto&& !confirm('최종 제출 후에는 답안을 수정할 수 없습니다. 제출하시겠습니까?'))return;
+  submitted=true;clearInterval(timerId);
+  let correct=0,per={};
+  exam.forEach((q,i)=>{const ok=answers[i]===q.correct;if(ok)correct++;(per[q.subject]??={n:0,c:0}).n++;if(ok)per[q.subject].c++});
+  const pct=Math.round(correct/exam.length*100);
+  const rows=Object.entries(per).map(([s,v])=>`<tr><td>${esc(s)}</td><td>${v.c} / ${v.n}</td><td>${Math.round(v.c/v.n*100)}점</td></tr>`).join('');
+  const review=exam.map((q,i)=>{const ok=answers[i]===q.correct;const mine=answers[i]==null?'미응답':q.options[answers[i]];
+    return `<div class="review"><div><b>${i+1}번</b> · ${esc(q.subject)} <span class="${ok?'good':'bad'}">${ok?'정답':'오답'}</span></div>
+    <div style="margin:8px 0;line-height:1.6">${esc(q.definition||q.answer||'')}</div>
+    <div style="font-size:14px">내 답: <b>${esc(mine)}</b> / 정답: <b>${esc(q.keyword)}</b></div>
+    <div style="margin-top:7px;color:#6c7785;font-size:13px">${esc(q.memory||'')}</div></div>`}).join('');
+  examEl().classList.add('hidden');result.classList.remove('hidden');
+  result.innerHTML=`<div class="result-card"><div style="color:#6c7785">모의시험 결과</div><div class="score">${pct}점</div><div>${correct} / ${exam.length} 정답</div>
+  <table><thead><tr><th>과목</th><th>정답</th><th>환산점수</th></tr></thead><tbody>${rows}</tbody></table>
+  <button class="primary" style="margin-top:18px" onclick="location.reload()">새 시험 시작</button></div>
+  <div class="result-card"><h2 style="margin-top:0">문항별 해설</h2>${review}</div>`;
+  window.scrollTo({top:0});
+}
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('exam').classList.contains('hidden'))return;
+  if(['1','2','3','4'].includes(e.key))selectOpt(+e.key-1);
+  else if(e.key==='ArrowLeft')move(-1);
+  else if(e.key==='ArrowRight')move(1);
+  else if(e.key.toLowerCase()==='m')toggleMark();
+});
+</script>
+</body>
+</html>
