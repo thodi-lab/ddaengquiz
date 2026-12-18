@@ -53,6 +53,21 @@ button{cursor:pointer}
 table{width:100%;border-collapse:collapse;margin-top:15px}th,td{padding:11px;border-bottom:1px solid var(--line);text-align:left}.good{color:var(--good);font-weight:800}.bad{color:var(--bad);font-weight:800}.review{padding:18px 0;border-bottom:1px solid var(--line)}
 @media(max-width:900px){.exam-main{grid-template-columns:1fr}.side{order:-1}.nav{grid-template-columns:repeat(10,1fr);max-height:none}.paper{min-height:auto}.info-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:620px){.top-inner{gap:8px;padding:9px}.title{font-size:12px}.timer{font-size:16px;min-width:72px}.qbody{padding:20px 15px}.stem{font-size:17px}.settings,.info-grid{grid-template-columns:1fr}.nav{grid-template-columns:repeat(5,1fr)}}
+
+.wrong-tools{margin-top:18px;padding:16px;border:1px solid var(--line);border-radius:12px;background:#f8fafc}
+.wrong-tools-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}
+.wrong-tools-head b{font-size:16px}.wrong-count{color:var(--bad);font-weight:900}
+.wrong-actions{display:grid;grid-template-columns:1fr 1fr auto;gap:9px}
+.danger-outline{border:1px solid #e0aaa6;background:#fff;color:#a43832;padding:11px 14px;border-radius:9px;font-weight:800}
+#wrongbook{max-width:1100px;margin:30px auto;padding:0 16px}
+.wrong-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:10px}
+.wrong-card-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:9px}
+.wrong-keyword{font-size:19px;font-weight:900;color:var(--brand2)}
+.wrong-meta{font-size:12px;color:var(--bad);font-weight:800;white-space:nowrap}
+.wrong-def{line-height:1.65;margin:8px 0}
+.wrong-memory{font-size:13px;color:var(--muted);line-height:1.6;background:#f7f9fc;padding:10px;border-radius:8px}
+@media(max-width:620px){.wrong-actions{grid-template-columns:1fr}.wrong-card-top{display:block}.wrong-meta{margin-top:5px}}
+
 </style>
 </head>
 <body>
@@ -103,6 +118,18 @@ table{width:100%;border-collapse:collapse;margin-top:15px}th,td{padding:11px;bor
       <input id="jsonFile" type="file" accept=".json,application/json" style="display:block;margin-top:10px">
     </div>
     <button id="startBtn" class="primary full" style="padding:15px;margin-top:18px" onclick="startExam()" disabled>시험 시작</button>
+
+    <div class="wrong-tools">
+      <div class="wrong-tools-head">
+        <b>오답노트</b>
+        <span id="wrongCount" class="wrong-count">0문제</span>
+      </div>
+      <div class="wrong-actions">
+        <button id="wrongViewBtn" class="secondary" onclick="showWrongBook()" disabled>오답노트 보기</button>
+        <button id="wrongExamBtn" class="primary" onclick="startWrongExam()" disabled>오답만 다시 풀기</button>
+        <button id="wrongResetBtn" class="danger-outline" onclick="resetWrongBook()" disabled>초기화</button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -139,11 +166,14 @@ table{width:100%;border-collapse:collapse;margin-top:15px}th,td{padding:11px;bor
 </main>
 </section>
 
+<section id="wrongbook" class="hidden"></section>
 <section id="result" class="hidden"></section>
 
 <script>
 const SITE_PASSWORD='jaehee';
+const WRONG_KEY='isec-cbt-wrong-v1';
 let cards=[], exam=[], answers=[], marks=[], idx=0, remain=0, timerId=null, submitted=false;
+let examMode='normal';
 
 function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
 function unlock(){
@@ -167,10 +197,106 @@ async function loadCards(){
 jsonFile?.addEventListener('change',async e=>{
   try{cards=JSON.parse(await e.target.files[0].text());ready()}catch{alert('JSON 파일을 읽을 수 없습니다.')}
 });
+
+function loadWrong(){
+  try{return JSON.parse(localStorage.getItem(WRONG_KEY)||'{}')||{}}catch{return {}}
+}
+function saveWrong(v){
+  localStorage.setItem(WRONG_KEY,JSON.stringify(v));
+  updateWrongUI();
+}
+function updateWrongUI(){
+  const w=loadWrong();
+  const validIds=new Set(cards.map(c=>String(c.id)));
+  const n=Object.keys(w).filter(id=>validIds.has(String(id))).length;
+  if(document.getElementById('wrongCount')) wrongCount.textContent=n+'문제';
+  ['wrongViewBtn','wrongExamBtn','wrongResetBtn'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.disabled=n===0;
+  });
+}
+function recordWrongResults(){
+  const w=loadWrong(), now=new Date().toISOString();
+  exam.forEach((q,i)=>{
+    const key=String(q.id), ok=answers[i]===q.correct;
+    if(examMode==='wrong'){
+      if(ok){
+        delete w[key];
+      }else{
+        const old=w[key]||{};
+        w[key]={id:q.id,wrongCount:(old.wrongCount||0)+1,lastWrongAt:now};
+      }
+    }else if(!ok){
+      const old=w[key]||{};
+      w[key]={id:q.id,wrongCount:(old.wrongCount||0)+1,lastWrongAt:now};
+    }
+  });
+  saveWrong(w);
+}
+function showWrongBook(){
+  const w=loadWrong();
+  const list=Object.values(w)
+    .map(x=>({meta:x,card:cards.find(c=>String(c.id)===String(x.id))}))
+    .filter(x=>x.card)
+    .sort((a,b)=>(b.meta.wrongCount||0)-(a.meta.wrongCount||0));
+  start.classList.add('hidden');
+  result.classList.add('hidden');
+  wrongbook.classList.remove('hidden');
+  if(!list.length){
+    wrongbook.innerHTML='<div class="result-card"><h2>오답노트</h2><p>저장된 오답이 없습니다.</p><button class="primary" onclick="backToStart()">돌아가기</button></div>';
+    return;
+  }
+  wrongbook.innerHTML=`<div class="result-card">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">
+      <div><h2 style="margin:0">오답노트</h2><div style="color:var(--muted);margin-top:5px">${list.length}개 키워드</div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="primary" onclick="startWrongExam()">오답만 다시 풀기</button>
+        <button class="secondary" onclick="backToStart()">돌아가기</button>
+      </div>
+    </div>
+  </div>` + list.map(({meta,card})=>`<div class="wrong-card">
+    <div class="wrong-card-top">
+      <div class="wrong-keyword">${esc(card.keyword)}</div>
+      <div class="wrong-meta">누적 오답 ${meta.wrongCount||1}회</div>
+    </div>
+    <div class="wrong-def">${esc(card.definition||card.answer||'')}</div>
+    ${card.memory?`<div class="wrong-memory"><b>암기:</b> ${esc(card.memory)}</div>`:''}
+  </div>`).join('');
+  window.scrollTo({top:0});
+}
+function backToStart(){
+  wrongbook.classList.add('hidden');
+  result.classList.add('hidden');
+  start.classList.remove('hidden');
+  updateWrongUI();
+  window.scrollTo({top:0});
+}
+function resetWrongBook(){
+  const n=Object.keys(loadWrong()).length;
+  if(!n)return;
+  if(confirm(`저장된 오답 ${n}개를 모두 삭제하시겠습니까?`)){
+    localStorage.removeItem(WRONG_KEY);
+    updateWrongUI();
+  }
+}
+function startWrongExam(){
+  if(!cards.length)return;
+  const w=loadWrong(), wrongCards=Object.keys(w).map(id=>cards.find(c=>String(c.id)===String(id))).filter(Boolean);
+  if(!wrongCards.length){updateWrongUI();return}
+  examMode='wrong';
+  exam=shuffle(wrongCards).map(makeQ);
+  answers=Array(exam.length).fill(null);marks=Array(exam.length).fill(false);idx=0;submitted=false;
+  remain=Math.max(30*60,Math.ceil(exam.length*90));
+  start.classList.add('hidden');wrongbook.classList.add('hidden');result.classList.add('hidden');
+  examEl().classList.remove('hidden');
+  render();tick();timerId=setInterval(tick,1000);
+}
+
 function ready(){
   cardCount.textContent=cards.length+'개';
   startBtn.disabled=false;
   loadError.classList.add('hidden');
+  updateWrongUI();
 }
 function shuffle(a){
   a=[...a];
@@ -199,6 +325,7 @@ function makeQ(c){
 }
 function startExam(){
   if(!cards.length)return;
+  examMode='normal';
   const n=+count.value,modev=mode.value;
   exam=choose(n,modev).map(makeQ);answers=Array(n).fill(null);marks=Array(n).fill(false);idx=0;submitted=false;
   remain=n===100?150*60:n===40?60*60:30*60;
@@ -234,6 +361,7 @@ function submitExam(auto){
   if(!auto&&un&& !confirm(`미응답 ${un}문항이 있습니다. 그래도 제출하시겠습니까?`))return;
   if(!auto&& !confirm('최종 제출 후에는 답안을 수정할 수 없습니다. 제출하시겠습니까?'))return;
   submitted=true;clearInterval(timerId);
+  recordWrongResults();
   let correct=0,per={};
   exam.forEach((q,i)=>{const ok=answers[i]===q.correct;if(ok)correct++;(per[q.subject]??={n:0,c:0}).n++;if(ok)per[q.subject].c++});
   const pct=Math.round(correct/exam.length*100);
@@ -244,9 +372,17 @@ function submitExam(auto){
     <div style="font-size:14px">내 답: <b>${esc(mine)}</b> / 정답: <b>${esc(q.keyword)}</b></div>
     <div style="margin-top:7px;color:#6c7785;font-size:13px">${esc(q.memory||'')}</div></div>`}).join('');
   examEl().classList.add('hidden');result.classList.remove('hidden');
-  result.innerHTML=`<div class="result-card"><div style="color:#6c7785">모의시험 결과</div><div class="score">${pct}점</div><div>${correct} / ${exam.length} 정답</div>
+  const wrongNow=Object.keys(loadWrong()).length;
+  const modeMsg=examMode==='wrong'
+    ? `오답 복습에서 맞힌 문제는 자동으로 오답노트에서 제거됩니다. 현재 <b>${wrongNow}문제</b> 남았습니다.`
+    : `이번 시험의 오답·미응답은 자동으로 오답노트에 저장되었습니다. 현재 <b>${wrongNow}문제</b> 저장되어 있습니다.`;
+  result.innerHTML=`<div class="result-card"><div style="color:#6c7785">${examMode==='wrong'?'오답노트 복습 결과':'모의시험 결과'}</div><div class="score">${pct}점</div><div>${correct} / ${exam.length} 정답</div>
+  <div style="margin-top:10px;color:#6c7785;line-height:1.6">${modeMsg}</div>
   <table><thead><tr><th>과목</th><th>정답</th><th>환산점수</th></tr></thead><tbody>${rows}</tbody></table>
-  <button class="primary" style="margin-top:18px" onclick="location.reload()">새 시험 시작</button></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
+    <button class="primary" onclick="showWrongBook()">오답노트 보기</button>
+    <button class="secondary" onclick="backToStart()">시험 선택 화면</button>
+  </div></div>
   <div class="result-card"><h2 style="margin-top:0">문항별 해설</h2>${review}</div>`;
   window.scrollTo({top:0});
 }
